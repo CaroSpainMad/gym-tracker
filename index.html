@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#f0f4ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Entreno">
+<meta name="description" content="Diario de entrenamiento de fuerza personal">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Diario de Entreno</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  /* ── FONDOS ── */
+  --bg:#f0f4ff;          /* fondo general — azul lavanda muy suave */
+  --bg2:#ffffff;         /* tarjetas, inputs, panels */
+  --bg3:#e8edf8;         /* fondo elementos internos */
+  --bg4:#dde3f5;         /* hover / separadores */
+
+  /* ── BORDES ── */
+  --border:#d4daf0;
+
+  /* ── TEXTO ── */
+  --text:#2d3561;        /* texto principal — azul índigo oscuro */
+  --text2:#6b7ab5;       /* texto secundario */
+  --text3:#9aa5cc;       /* texto terciario / hints */
+
+  /* ── ACENTO PRINCIPAL — azul índigo suave ── */
+  --accent:#5b7cfa;
+  --accent-bg:#eef1ff;
+  --accent-border:#c5cefc;
+
+  /* ── VERDE — confirmaciones ── */
+  --green:#3db88a;
+  --green-bg:#e8f8f2;
+  --green-border:#b5e8d5;
+
+  /* ── ROJO — errores ── */
+  --red:#e05c7a;
+  --red-bg:#fdeef2;
+  --red-border:#f5c0cc;
+
+  /* ── ÁMBAR — peso ── */
+  --amber:#e8954a;
+  --amber-bg:#fef3e8;
+  --amber-border:#f8d5b0;
+
+  /* ── MORADO — RPE ── */
+  --purple:#8b6fd4;
+  --purple-bg:#f2eeff;
+
+  --radius:12px;
+  --radius-sm:8px;
+  --nav-h:66px;
+  --header-h:58px;
+  --shadow:0 2px 12px rgba(91,124,250,.08);
+  --shadow-card:0 1px 6px rgba(45,53,97,.07);
+}
+
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px;}
+
+/* ── LAYOUT ── */
+#app{display:flex;flex-direction:column;height:100%;height:100dvh;}
+
+/* ── HEADER ── */
+.header{
+  height:var(--header-h);
+  background:var(--bg2);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px;flex-shrink:0;position:relative;z-index:10;
+  box-shadow:var(--shadow);
+}
+.header-title{font-size:17px;font-weight:700;color:var(--text);letter-spacing:-.3px;}
+.header-badge{
+  font-size:11px;font-weight:600;
+  background:var(--green-bg);color:var(--green);
+  padding:4px 11px;border-radius:20px;
+  border:1px solid var(--green-border);
+}
+
+/* ── SCREENS ── */
+.screens{flex:1;overflow:hidden;position:relative;}
+.screen{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:none;padding-bottom:calc(var(--nav-h) + 20px);}
+.screen.active{display:block;}
+
+/* ── NAV ── */
+.nav{
+  height:var(--nav-h);background:var(--bg2);
+  border-top:1px solid var(--border);
+  display:flex;flex-shrink:0;
+  padding-bottom:env(safe-area-inset-bottom);
+  box-shadow:0 -2px 12px rgba(91,124,250,.06);
+}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;color:var(--text3);transition:color .15s;padding:8px 4px;}
+.nav-item.active{color:var(--accent);}
+.nav-item.active .nav-pip{background:var(--accent);opacity:1;}
+.nav-pip{width:4px;height:4px;border-radius:50%;background:transparent;margin-top:1px;transition:background .15s;}
+.nav-item svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.nav-label{font-size:10px;font-weight:600;letter-spacing:.2px;}
+
+/* ── FORM ── */
+.form-wrap{padding:18px 16px;}
+.section-label{
+  font-size:10px;font-weight:700;color:var(--accent);
+  text-transform:uppercase;letter-spacing:1.5px;
+  margin:22px 0 10px;padding-left:2px;
+  display:flex;align-items:center;gap:6px;
+}
+.section-label::after{content:'';flex:1;height:1px;background:var(--accent-border);}
+.section-label:first-child{margin-top:0;}
+
+.field{margin-bottom:12px;}
+.field label{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:6px;}
+.req{color:var(--red);font-size:13px;line-height:1;}
+
+.field input,.field select,.field textarea{
+  width:100%;
+  background:var(--bg2);
+  border:1.5px solid var(--border);
+  border-radius:var(--radius-sm);
+  color:var(--text);
+  font-size:15px;
+  padding:11px 13px;
+  outline:none;
+  -webkit-appearance:none;appearance:none;
+  transition:border-color .15s, box-shadow .15s;
+  box-shadow:var(--shadow-card);
+}
+.field input:focus,.field select:focus,.field textarea:focus{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-bg);
+}
+.field input.err,.field select.err{
+  border-color:var(--red);
+  background:var(--red-bg);
+  box-shadow:0 0 0 3px var(--red-bg);
+}
+.field textarea{height:76px;resize:none;font-family:inherit;line-height:1.5;}
+.field select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa5cc' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 13px center;padding-right:38px;
+}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.dur-hint{font-size:11px;color:var(--text3);margin-top:5px;padding-left:2px;}
+
+/* ── RPE ── */
+.rpe-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
+.rpe-btn{
+  padding:11px 4px;border-radius:var(--radius-sm);
+  border:1.5px solid var(--border);
+  background:var(--bg2);color:var(--text2);
+  text-align:center;font-size:12px;font-weight:600;
+  cursor:pointer;line-height:1.35;
+  transition:all .15s;
+  box-shadow:var(--shadow-card);
+}
+.rpe-btn .rpe-range{font-size:14px;font-weight:700;display:block;}
+.rpe-btn .rpe-word{font-size:10px;font-weight:500;opacity:.75;display:block;margin-top:1px;}
+
+/* Colores pastel para cada nivel RPE */
+.rpe-btn.active-1{background:#e8f4ff;border-color:#7ab8f5;color:#2272b6;box-shadow:0 0 0 3px #d0e8fb;}
+.rpe-btn.active-2{background:#e8f8ef;border-color:#6ecfa0;color:#1e7a4f;box-shadow:0 0 0 3px #c8eedd;}
+.rpe-btn.active-3{background:#fff8e8;border-color:#f5c96a;color:#8a6010;box-shadow:0 0 0 3px #fbeecb;}
+.rpe-btn.active-4{background:#fff0e8;border-color:#f5a06a;color:#8a3c10;box-shadow:0 0 0 3px #fcdcc8;}
+.rpe-btn.active-5{background:#ffecec;border-color:#f07070;color:#8a1010;box-shadow:0 0 0 3px #fccece;}
+
+.rpe-wrap.err .rpe-btn:not([class*="active"]){border-color:var(--red);background:var(--red-bg);}
+
+/* ── BOTÓN GUARDAR ── */
+.save-btn{
+  width:100%;padding:15px;
+  font-size:16px;font-weight:700;
+  background:var(--accent);color:#fff;
+  border:none;border-radius:var(--radius);
+  cursor:pointer;margin-top:10px;
+  letter-spacing:.2px;
+  box-shadow:0 4px 16px rgba(91,124,250,.3);
+  transition:opacity .15s, transform .1s;
+}
+.save-btn:active{opacity:.88;transform:scale(.99);}
+
+/* ── HISTORIAL ── */
+.hist-wrap{padding:14px 16px;}
+.filter-bar{display:flex;gap:8px;margin-bottom:14px;}
+.filter-bar select{
+  flex:1;background:var(--bg2);border:1.5px solid var(--border);
+  border-radius:var(--radius-sm);color:var(--text);font-size:13px;
+  padding:10px 34px 10px 13px;-webkit-appearance:none;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa5cc' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 11px center;
+  box-shadow:var(--shadow-card);
+}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:64px 24px;text-align:center;gap:14px;color:var(--text3);}
+.empty-state svg{width:52px;height:52px;stroke:var(--accent-border);opacity:.7;}
+.empty-state p{font-size:14px;line-height:1.6;color:var(--text2);}
+
+.card{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:14px 15px;margin-bottom:10px;
+  box-shadow:var(--shadow-card);
+}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:9px;}
+.card-ej{font-size:15px;font-weight:700;color:var(--text);flex:1;line-height:1.3;}
+.card-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;}
+.card-date{font-size:11px;color:var(--text3);font-weight:500;}
+.del-btn{
+  font-size:11px;font-weight:700;
+  color:var(--red);background:var(--red-bg);
+  border:1px solid var(--red-border);
+  border-radius:20px;padding:4px 11px;cursor:pointer;
+  display:flex;align-items:center;gap:4px;
+  transition:opacity .15s;
+}
+.del-btn svg{width:12px;height:12px;stroke:currentColor;flex-shrink:0;}
+.del-btn:active{opacity:.7;}
+.chips{display:flex;gap:5px;flex-wrap:wrap;}
+.chip{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600;}
+.chip-def{background:var(--bg3);color:var(--text2);border:1px solid var(--border);}
+.chip-blue{background:var(--accent-bg);color:var(--accent);border:1px solid var(--accent-border);}
+.chip-green{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border);}
+.chip-amber{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-border);}
+.card-nota{font-size:12.5px;color:var(--text2);margin-top:9px;line-height:1.55;font-style:italic;padding-top:9px;border-top:1px solid var(--border);}
+
+/* ── STATS ── */
+.stats-wrap{padding:18px 16px;}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+.stat-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:16px;text-align:center;
+  box-shadow:var(--shadow-card);
+}
+.stat-val{font-size:28px;font-weight:800;color:var(--accent);line-height:1;}
+.stat-lbl{font-size:11px;color:var(--text3);margin-top:5px;font-weight:500;}
+.action-btn{
+  width:100%;padding:14px;font-size:14px;font-weight:600;
+  background:var(--bg2);border:1.5px solid var(--border);
+  border-radius:var(--radius);color:var(--text);cursor:pointer;
+  margin-bottom:10px;display:flex;align-items:center;justify-content:center;
+  gap:9px;box-shadow:var(--shadow-card);transition:background .15s;
+}
+.action-btn:hover{background:var(--bg3);}
+.action-btn:active{opacity:.75;}
+.action-btn svg{width:18px;height:18px;stroke:var(--accent);flex-shrink:0;}
+.info-box{
+  background:var(--accent-bg);border:1px solid var(--accent-border);
+  border-radius:var(--radius);padding:15px 17px;
+  font-size:13px;color:var(--text2);line-height:1.75;
+}
+.info-box strong{color:var(--accent);display:block;margin-bottom:2px;}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:calc(var(--nav-h) + 18px);left:50%;
+  transform:translateX(-50%);
+  background:var(--green);color:#fff;
+  padding:11px 24px;border-radius:var(--radius);
+  font-size:13px;font-weight:700;
+  opacity:0;transition:opacity .25s;
+  pointer-events:none;white-space:nowrap;z-index:999;
+  box-shadow:0 4px 16px rgba(61,184,138,.3);
+}
+.toast.show{opacity:1;}
+.toast.err{background:var(--red);box-shadow:0 4px 16px rgba(224,92,122,.3);}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(45,53,97,.35);backdrop-filter:blur(4px);z-index:200;display:none;align-items:flex-end;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{
+  background:var(--bg2);
+  border-radius:var(--radius) var(--radius) 0 0;
+  padding:22px 20px calc(22px + env(safe-area-inset-bottom));
+  width:100%;max-width:420px;
+  box-shadow:0 -4px 24px rgba(45,53,97,.12);
+}
+.modal h3{font-size:17px;font-weight:700;color:var(--text);margin-bottom:8px;}
+.modal p{font-size:14px;color:var(--text2);margin-bottom:22px;line-height:1.55;}
+.modal-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.modal-cancel{padding:14px;border-radius:var(--radius-sm);background:var(--bg3);border:1px solid var(--border);color:var(--text);font-size:15px;font-weight:600;cursor:pointer;}
+.modal-del{padding:14px;border-radius:var(--radius-sm);background:var(--red);border:none;color:#fff;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 3px 12px rgba(224,92,122,.3);}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <span class="header-title">💪 Diario de Entreno</span>
+    <span class="header-badge" id="badge">0 registros</span>
+  </div>
+
+  <!-- SCREENS -->
+  <div class="screens">
+
+    <!-- ── REGISTRAR ── -->
+    <div class="screen active" id="screen-reg">
+      <div class="form-wrap">
+
+        <div class="section-label">Sesión</div>
+        <div class="row2">
+          <div class="field">
+            <label>Fecha <span class="req">*</span></label>
+            <input type="date" id="fecha">
+          </div>
+          <div class="field">
+            <label>Semana <span class="req">*</span></label>
+            <select id="semana">
+              <option value="">—</option>
+              <option value="S1">Sem 1 · Técnica</option>
+              <option value="S2">Sem 2 · Activación</option>
+              <option value="S3">Sem 3 · Volumen</option>
+              <option value="S4">Sem 4 · Intensidad</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Día de entreno <span class="req">*</span></label>
+          <select id="dia">
+            <option value="">— Selecciona —</option>
+            <option>Día 1 — Pecho + Tríceps</option>
+            <option>Día 2 — Espalda + Bíceps</option>
+            <option>Día 3 — Piernas + Glúteos</option>
+            <option>Día 4 — Hombros + Core</option>
+          </select>
+        </div>
+
+        <div class="row3">
+          <div class="field">
+            <label>Inicio <span class="req">*</span></label>
+            <input type="time" id="hora" oninput="calcDur()">
+          </div>
+          <div class="field">
+            <label>Fin <span class="req">*</span></label>
+            <input type="time" id="hora-fin" oninput="calcDur()">
+          </div>
+          <div class="field">
+            <label>Min <span class="req">*</span></label>
+            <input type="number" id="duracion" min="1" max="180" placeholder="Auto">
+          </div>
+        </div>
+        <div class="dur-hint" id="dur-hint">La duración se calcula sola al poner inicio y fin.</div>
+
+        <div class="section-label">Ejercicio</div>
+        <div class="field">
+          <label>Ejercicio <span class="req">*</span></label>
+          <select id="ejercicio">
+            <option value="">— Selecciona —</option>
+            <optgroup label="🟣 Pecho + Tríceps">
+              <option>Press banca mancuernas (plano)</option>
+              <option>Press banca mancuernas (inclinado)</option>
+              <option>Aperturas polea alta</option>
+              <option>Extensión tríceps polea</option>
+              <option>Fondos paralelas asistidas</option>
+              <option>Face pull polea</option>
+            </optgroup>
+            <optgroup label="🔵 Espalda + Bíceps">
+              <option>Jalón al pecho polea</option>
+              <option>Remo mancuerna un brazo</option>
+              <option>Remo polea baja</option>
+              <option>Curl bíceps mancuernas</option>
+              <option>Curl martillo</option>
+            </optgroup>
+            <optgroup label="🟢 Piernas + Glúteos">
+              <option>Sentadilla Smith</option>
+              <option>Prensa de piernas</option>
+              <option>Peso muerto rumano</option>
+              <option>Zancadas mancuernas</option>
+              <option>Extensión cuádriceps máquina</option>
+            </optgroup>
+            <optgroup label="🟡 Hombros + Core">
+              <option>Press militar mancuernas</option>
+              <option>Elevaciones laterales</option>
+              <option>Plancha frontal</option>
+              <option>Bird-dog</option>
+              <option>Crunch polea</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <div class="row3">
+          <div class="field">
+            <label>Series <span class="req">*</span></label>
+            <input type="number" id="series" min="1" max="10" placeholder="3">
+          </div>
+          <div class="field">
+            <label>Reps <span class="req">*</span></label>
+            <input type="number" id="reps" min="1" max="30" placeholder="10">
+          </div>
+          <div class="field">
+            <label>Peso kg <span class="req">*</span></label>
+            <input type="number" id="peso" min="0" max="300" step="0.5" placeholder="10">
+          </div>
+        </div>
+
+        <div class="section-label">Esfuerzo <span class="req" style="font-size:11px;letter-spacing:0"> *</span></div>
+        <div class="rpe-wrap" id="rpe-wrap">
+          <div class="rpe-grid">
+            <div class="rpe-btn" onclick="selRpe(1,1)"><span class="rpe-range">1–2</span><span class="rpe-word">Fácil</span></div>
+            <div class="rpe-btn" onclick="selRpe(3,2)"><span class="rpe-range">3–4</span><span class="rpe-word">Ligero</span></div>
+            <div class="rpe-btn" onclick="selRpe(5,3)"><span class="rpe-range">5–6</span><span class="rpe-word">Moderado</span></div>
+            <div class="rpe-btn" onclick="selRpe(7,4)"><span class="rpe-range">7–8</span><span class="rpe-word">Duro</span></div>
+            <div class="rpe-btn" onclick="selRpe(9,5)"><span class="rpe-range">9–10</span><span class="rpe-word">Máximo</span></div>
+          </div>
+        </div>
+
+        <div class="section-label" style="margin-top:22px;">Calidad <span style="font-weight:400;color:var(--text3);text-transform:none;letter-spacing:0;font-size:11px;">(opcional)</span></div>
+        <div class="field">
+          <label>Sensación general</label>
+          <select id="sensacion">
+            <option value="">— Opcional —</option>
+            <option>Excelente — energía y buen control</option>
+            <option>Buena — normal, sin incidencias</option>
+            <option>Regular — cansado pero completé</option>
+            <option>Mala — sin fuerza o con molestias</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Técnica</label>
+          <select id="tecnica">
+            <option value="">— Opcional —</option>
+            <option>Correcta — recorrido completo</option>
+            <option>Parcial — alguna rep con compensación</option>
+            <option>Incorrecta — tuve que hacer trampa</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Dolor o molestia articular</label>
+          <select id="dolor">
+            <option value="">— Opcional —</option>
+            <option>Sin molestias</option>
+            <option>Leve — no limitó el ejercicio</option>
+            <option>Moderada — reduje carga o reps</option>
+            <option>Tuve que parar el ejercicio</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Notas libres</label>
+          <textarea id="notas" placeholder="Sensaciones, ajustes, comparación con sesión anterior..."></textarea>
+        </div>
+
+        <button class="save-btn" onclick="guardar()">Guardar registro</button>
+      </div>
+    </div>
+
+    <!-- ── HISTORIAL ── -->
+    <div class="screen" id="screen-hist">
+      <div class="hist-wrap">
+        <div class="filter-bar">
+          <select id="filtro" onchange="renderHist()">
+            <option value="">Todos los ejercicios</option>
+            <option>Press banca mancuernas (plano)</option>
+            <option>Press banca mancuernas (inclinado)</option>
+            <option>Aperturas polea alta</option>
+            <option>Extensión tríceps polea</option>
+            <option>Fondos paralelas asistidas</option>
+            <option>Face pull polea</option>
+            <option>Jalón al pecho polea</option>
+            <option>Remo mancuerna un brazo</option>
+            <option>Remo polea baja</option>
+            <option>Curl bíceps mancuernas</option>
+            <option>Curl martillo</option>
+            <option>Sentadilla Smith</option>
+            <option>Prensa de piernas</option>
+            <option>Peso muerto rumano</option>
+            <option>Zancadas mancuernas</option>
+            <option>Extensión cuádriceps máquina</option>
+            <option>Press militar mancuernas</option>
+            <option>Elevaciones laterales</option>
+            <option>Plancha frontal</option>
+            <option>Bird-dog</option>
+            <option>Crunch polea</option>
+          </select>
+        </div>
+        <div id="hist-list"></div>
+      </div>
+    </div>
+
+    <!-- ── STATS ── -->
+    <div class="screen" id="screen-stats">
+      <div class="stats-wrap">
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-val" id="st-total">0</div><div class="stat-lbl">Ejercicios registrados</div></div>
+          <div class="stat-card"><div class="stat-val" id="st-sesiones">0</div><div class="stat-lbl">Sesiones completadas</div></div>
+          <div class="stat-card"><div class="stat-val" id="st-maxpeso">—</div><div class="stat-lbl">Peso máximo levantado</div></div>
+          <div class="stat-card"><div class="stat-val" id="st-rpe">—</div><div class="stat-lbl">RPE medio</div></div>
+        </div>
+
+        <button class="action-btn" onclick="exportCSV()">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Exportar CSV para Google Sheets
+        </button>
+        <button class="action-btn" onclick="exportJSON()">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Exportar JSON (backup completo)
+        </button>
+
+        <div class="info-box">
+          <strong>Subir a Google Drive</strong>
+          1. Pulsa "Exportar CSV"<br>
+          2. El archivo se descarga<br>
+          3. Google Drive → + → Subir archivo<br>
+          4. Abre con Google Sheets<br><br>
+          <strong>Instalar esta app en Android</strong>
+          Chrome → menú ⋮ → "Añadir a pantalla de inicio"
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /screens -->
+
+  <!-- NAV -->
+  <nav class="nav">
+    <div class="nav-item active" id="nav-reg" onclick="goTo('reg')">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      <span class="nav-label">Registrar</span>
+      <div class="nav-pip"></div>
+    </div>
+    <div class="nav-item" id="nav-hist" onclick="goTo('hist')">
+      <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 0 2-2h2a2 2 0 0 0 2 2"/></svg>
+      <span class="nav-label">Historial</span>
+      <div class="nav-pip"></div>
+    </div>
+    <div class="nav-item" id="nav-stats" onclick="goTo('stats')">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span class="nav-label">Stats</span>
+      <div class="nav-pip"></div>
+    </div>
+  </nav>
+
+</div><!-- /app -->
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <h3>Eliminar registro</h3>
+    <p>¿Seguro que quieres eliminarlo? Esta acción no se puede deshacer.</p>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="modal-del" onclick="confirmDel()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var rpeVal=null,rpeIdx=null,delId=null;
+var STOR='gym_carlos_v2';
+
+function getData(){try{return JSON.parse(localStorage.getItem(STOR)||'[]');}catch(e){return[];}}
+function setData(d){try{localStorage.setItem(STOR,JSON.stringify(d));}catch(e){}}
+
+function goTo(s){
+  ['reg','hist','stats'].forEach(function(k){
+    document.getElementById('screen-'+k).classList.toggle('active',k===s);
+    document.getElementById('nav-'+k).classList.toggle('active',k===s);
+  });
+  if(s==='hist') renderHist();
+  if(s==='stats') renderStats();
+}
+
+(function init(){
+  var hoy=new Date();
+  document.getElementById('fecha').value=hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0')+'-'+String(hoy.getDate()).padStart(2,'0');
+  var hh=String(hoy.getHours()).padStart(2,'0'),mm=String(hoy.getMinutes()).padStart(2,'0');
+  document.getElementById('hora').value=hh+':'+mm;
+  updateBadge();
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+})();
+
+function updateBadge(){
+  var n=getData().length;
+  document.getElementById('badge').textContent=n+' registro'+(n!==1?'s':'');
+}
+
+function calcDur(){
+  var hi=document.getElementById('hora').value;
+  var hf=document.getElementById('hora-fin').value;
+  if(!hi||!hf) return;
+  var ini=toMin(hi),fin=toMin(hf),diff=fin-ini;
+  var hint=document.getElementById('dur-hint');
+  if(diff>0){
+    document.getElementById('duracion').value=diff;
+    hint.textContent='✓ Calculado: '+diff+' min. Editable si es necesario.';
+    hint.style.color='var(--green)';
+  } else {
+    hint.textContent='La hora fin debe ser posterior al inicio.';
+    hint.style.color='var(--red)';
+  }
+}
+function toMin(t){var p=t.split(':');return Number(p[0])*60+Number(p[1]);}
+
+function selRpe(v,idx){
+  rpeVal=v;rpeIdx=idx;
+  document.querySelectorAll('.rpe-btn').forEach(function(b,i){
+    b.className='rpe-btn'+(i+1===idx?' active-'+(i+1):'');
+  });
+  document.getElementById('rpe-wrap').classList.remove('err');
+}
+
+var MANDATORY=[
+  {id:'fecha'},{id:'semana'},{id:'dia'},{id:'hora'},{id:'hora-fin'},
+  {id:'duracion'},{id:'ejercicio'},{id:'series'},{id:'reps'},{id:'peso'}
+];
+
+function guardar(){
+  var ok=true;
+  MANDATORY.forEach(function(f){
+    var el=document.getElementById(f.id);
+    el.classList.remove('err');
+    if(!el.value||el.value.trim()===''){el.classList.add('err');ok=false;}
+  });
+  var rpeWrap=document.getElementById('rpe-wrap');
+  rpeWrap.classList.remove('err');
+  if(rpeVal===null){rpeWrap.classList.add('err');ok=false;}
+  if(!ok){
+    var first=document.querySelector('input.err,select.err,.rpe-wrap.err');
+    if(first) first.scrollIntoView({behavior:'smooth',block:'center'});
+    showToast('Completa los campos obligatorios',true);
+    return;
+  }
+  var reg={
+    id:Date.now(),
+    fecha:document.getElementById('fecha').value,
+    semana:document.getElementById('semana').value,
+    dia:document.getElementById('dia').value,
+    hora:document.getElementById('hora').value,
+    horaFin:document.getElementById('hora-fin').value,
+    duracion:document.getElementById('duracion').value,
+    ejercicio:document.getElementById('ejercicio').value,
+    series:document.getElementById('series').value,
+    reps:document.getElementById('reps').value,
+    peso:document.getElementById('peso').value,
+    rpe:rpeVal,
+    sensacion:document.getElementById('sensacion').value,
+    tecnica:document.getElementById('tecnica').value,
+    dolor:document.getElementById('dolor').value,
+    notas:document.getElementById('notas').value.trim()
+  };
+  var d=getData();d.unshift(reg);setData(d);
+  updateBadge();
+  resetForm();
+  showToast('Registro guardado ✓');
+}
+
+function resetForm(){
+  MANDATORY.forEach(function(f){
+    var el=document.getElementById(f.id);
+    el.classList.remove('err');
+    if(f.id!=='fecha'&&f.id!=='hora') el.value='';
+  });
+  ['sensacion','tecnica','dolor'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById('notas').value='';
+  document.getElementById('dur-hint').textContent='La duración se calcula sola al poner inicio y fin.';
+  document.getElementById('dur-hint').style.color='';
+  rpeVal=null;rpeIdx=null;
+  document.querySelectorAll('.rpe-btn').forEach(function(b){b.className='rpe-btn';});
+  document.getElementById('hora-fin').value='';
+  document.getElementById('screen-reg').scrollTop=0;
+}
+
+function showToast(msg,err){
+  var t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='toast'+(err?' err':'')+' show';
+  clearTimeout(t._tid);
+  t._tid=setTimeout(function(){t.className='toast'+(err?' err':'');},2400);
+}
+
+function renderHist(){
+  var filtro=document.getElementById('filtro').value;
+  var d=getData();
+  if(filtro) d=d.filter(function(r){return r.ejercicio===filtro;});
+  var el=document.getElementById('hist-list');
+  if(!d.length){
+    el.innerHTML='<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg><p>Sin registros todavía.<br>Ve a Registrar y añade tu primera sesión.</p></div>';
+    return;
+  }
+  var html='';
+  d.forEach(function(r){
+    var f=r.fecha?r.fecha.split('-').reverse().join('/'):'';
+    var h=r.hora?(r.horaFin?r.hora+' → '+r.horaFin:r.hora):'';
+    html+='<div class="card">';
+    html+='<div class="card-head"><span class="card-ej">'+r.ejercicio+'</span>';
+    html+='<div class="card-right">';
+    html+='<span class="card-date">'+f+(h?' · '+h:'')+'</span>';
+    html+='<button class="del-btn" onclick="askDel('+r.id+')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>Eliminar</button>';
+    html+='</div></div>';
+    html+='<div class="chips">';
+    if(r.semana) html+='<span class="chip chip-def">'+r.semana+'</span>';
+    if(r.series&&r.reps) html+='<span class="chip chip-blue">'+r.series+'×'+r.reps+'</span>';
+    if(r.peso) html+='<span class="chip chip-amber">'+r.peso+' kg</span>';
+    if(r.rpe) html+='<span class="chip chip-green">RPE '+r.rpe+'</span>';
+    if(r.duracion) html+='<span class="chip chip-def">'+r.duracion+' min</span>';
+    html+='</div>';
+    if(r.notas) html+='<div class="card-nota">'+escHtml(r.notas)+'</div>';
+    html+='</div>';
+  });
+  el.innerHTML=html;
+}
+
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function askDel(id){delId=id;document.getElementById('modal').classList.add('open');}
+function closeModal(e){
+  if(!e||e.target===document.getElementById('modal')) document.getElementById('modal').classList.remove('open');
+}
+function confirmDel(){
+  var d=getData().filter(function(r){return r.id!==delId;});
+  setData(d);updateBadge();
+  document.getElementById('modal').classList.remove('open');
+  renderHist();
+  showToast('Registro eliminado');
+}
+
+function renderStats(){
+  var d=getData();
+  document.getElementById('st-total').textContent=d.length;
+  document.getElementById('st-sesiones').textContent=new Set(d.map(function(r){return r.fecha;})).size;
+  var ps=d.filter(function(r){return r.peso;}).map(function(r){return parseFloat(r.peso);});
+  document.getElementById('st-maxpeso').textContent=ps.length?Math.max.apply(null,ps)+' kg':'—';
+  var rs=d.filter(function(r){return r.rpe;}).map(function(r){return Number(r.rpe);});
+  document.getElementById('st-rpe').textContent=rs.length?Math.round(rs.reduce(function(a,b){return a+b;},0)/rs.length):'—';
+}
+
+function exportCSV(){
+  var d=getData();
+  if(!d.length){showToast('Sin datos para exportar',true);return;}
+  var cols=['Fecha','Semana','Día','Hora inicio','Hora fin','Duración(min)','Ejercicio','Series','Reps','Peso(kg)','RPE','Sensación','Técnica','Dolor','Notas'];
+  var rows=d.map(function(r){
+    return [r.fecha,r.semana,r.dia,r.hora,r.horaFin,r.duracion,r.ejercicio,r.series,r.reps,r.peso,r.rpe,r.sensacion,r.tecnica,r.dolor,(r.notas||'').replace(/"/g,"'")].map(function(v){return '"'+(v||'')+'"';}).join(',');
+  });
+  dl('\uFEFF'+cols.join(',')+'\n'+rows.join('\n'),'entrenos_carlos.csv','text/csv;charset=utf-8;');
+}
+function exportJSON(){
+  var d=getData();
+  if(!d.length){showToast('Sin datos para exportar',true);return;}
+  dl(JSON.stringify(d,null,2),'entrenos_carlos_backup.json','application/json');
+}
+function dl(content,name,type){
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type:type}));
+  a.download=name;a.click();
+}
+</script>
+</body>
+</html>
