@@ -501,6 +501,11 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
           <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
           Exportar JSON (backup completo)
         </button>
+        <button class="action-btn" onclick="document.getElementById('import-input').click()">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Importar JSON (restaurar backup)
+        </button>
+        <input type="file" id="import-input" accept=".json" style="display:none" onchange="importJSON(event)">
 
         <div class="info-box">
           <strong>Subir a Google Drive</strong>
@@ -748,6 +753,33 @@ function dl(content,name,type){
   var a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([content],{type:type}));
   a.download=name;a.click();
+}
+
+function importJSON(event){
+  var file=event.target.files[0];
+  if(!file){return;}
+  var reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      var imported=JSON.parse(e.target.result);
+      if(!Array.isArray(imported)){showToast('Archivo no válido',true);return;}
+      var existing=getData();
+      // Merge: añade solo los registros que no existan ya (por id)
+      var existingIds=new Set(existing.map(function(r){return r.id;}));
+      var nuevos=imported.filter(function(r){return !existingIds.has(r.id);});
+      var merged=existing.concat(nuevos);
+      // Ordena por id descendente (más reciente primero)
+      merged.sort(function(a,b){return b.id-a.id;});
+      setData(merged);
+      updateBadge();
+      showToast('Importados '+nuevos.length+' registros nuevos ✓');
+    }catch(err){
+      showToast('Error al leer el archivo',true);
+    }
+    // Reset input para permitir reimportar el mismo archivo
+    event.target.value='';
+  };
+  reader.readAsText(file);
 }
 </script>
 </body>
