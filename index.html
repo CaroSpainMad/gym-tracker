@@ -280,33 +280,33 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
           <select id="filtro" onchange="renderHist()">
             <option value="">Todos los ejercicios</option>
             <optgroup label="Pecho + Tríceps">
-              <option>Press banca mancuernas (plano)</option>
-              <option>Press banca mancuernas (inclinado)</option>
-              <option>Aperturas polea alta</option>
-              <option>Extensión tríceps polea</option>
-              <option>Fondos paralelas asistidas</option>
-              <option>Face pull polea</option>
+              <option value="Press banca mancuernas (plano)">🏋️ Press banca mancuernas (plano)</option>
+              <option value="Press banca mancuernas (inclinado)">📐 Press banca mancuernas (inclinado)</option>
+              <option value="Aperturas polea alta">🦅 Aperturas polea alta</option>
+              <option value="Extensión tríceps polea">💪 Extensión tríceps polea</option>
+              <option value="Fondos paralelas asistidas">🤸 Fondos paralelas asistidas</option>
+              <option value="Face pull polea">🎯 Face pull polea</option>
             </optgroup>
             <optgroup label="Espalda + Bíceps">
-              <option>Jalón al pecho polea</option>
-              <option>Remo mancuerna un brazo</option>
-              <option>Remo polea baja</option>
-              <option>Curl bíceps mancuernas</option>
-              <option>Curl martillo</option>
+              <option value="Jalón al pecho polea">⬇️ Jalón al pecho polea</option>
+              <option value="Remo mancuerna un brazo">🚣 Remo mancuerna un brazo</option>
+              <option value="Remo polea baja">↩️ Remo polea baja</option>
+              <option value="Curl bíceps mancuernas">💪 Curl bíceps mancuernas</option>
+              <option value="Curl martillo">🔨 Curl martillo</option>
             </optgroup>
             <optgroup label="Piernas + Glúteos">
-              <option>Sentadilla Smith</option>
-              <option>Prensa de piernas</option>
-              <option>Peso muerto rumano</option>
-              <option>Zancadas mancuernas</option>
-              <option>Extensión cuádriceps máquina</option>
+              <option value="Sentadilla Smith">🦵 Sentadilla Smith</option>
+              <option value="Prensa de piernas">🦶 Prensa de piernas</option>
+              <option value="Peso muerto rumano">⛓️ Peso muerto rumano</option>
+              <option value="Zancadas mancuernas">🚶 Zancadas mancuernas</option>
+              <option value="Extensión cuádriceps máquina">🦿 Extensión cuádriceps máquina</option>
             </optgroup>
             <optgroup label="Hombros + Core">
-              <option>Press militar mancuernas</option>
-              <option>Elevaciones laterales</option>
-              <option>Plancha frontal</option>
-              <option>Bird-dog</option>
-              <option>Crunch polea</option>
+              <option value="Press militar mancuernas">🙌 Press militar mancuernas</option>
+              <option value="Elevaciones laterales">✈️ Elevaciones laterales</option>
+              <option value="Plancha frontal">🪵 Plancha frontal</option>
+              <option value="Bird-dog">🐦 Bird-dog</option>
+              <option value="Crunch polea">🌀 Crunch polea</option>
             </optgroup>
           </select>
           <button class="filter-clear" onclick="limpiarFiltros()">Limpiar</button>
@@ -455,6 +455,31 @@ var EJS={
   ]
 };
 
+
+// ── EMOJIS POR EJERCICIO ──
+var EJ_EMOJI={
+  'Press banca mancuernas (plano)':     '🏋️',
+  'Press banca mancuernas (inclinado)': '📐',
+  'Aperturas polea alta':               '🦅',
+  'Extensión tríceps polea':            '💪',
+  'Fondos paralelas asistidas':         '🤸',
+  'Face pull polea':                    '🎯',
+  'Jalón al pecho polea':               '⬇️',
+  'Remo mancuerna un brazo':            '🚣',
+  'Remo polea baja':                    '↩️',
+  'Curl bíceps mancuernas':             '💪',
+  'Curl martillo':                      '🔨',
+  'Sentadilla Smith':                   '🦵',
+  'Prensa de piernas':                  '🦶',
+  'Peso muerto rumano':                 '⛓️',
+  'Zancadas mancuernas':                '🚶',
+  'Extensión cuádriceps máquina':       '🦿',
+  'Press militar mancuernas':           '🙌',
+  'Elevaciones laterales':              '✈️',
+  'Plancha frontal':                    '🪵',
+  'Bird-dog':                           '🐦',
+  'Crunch polea':                       '🌀'
+};
 // ── ETIQUETAS SENSACIÓN ──
 var STAR_LABELS=['Sin valorar','😫 Muy mala','😞 Mala','😐 Regular','😊 Buena','🤩 Excelente'];
 
@@ -496,7 +521,8 @@ function filtrarEjercicios(){
   var lista=EJS[dia]||[];
   lista.forEach(function(ej){
     var opt=document.createElement('option');
-    opt.value=ej; opt.textContent=ej;
+    opt.value=ej;
+    opt.textContent=(EJ_EMOJI[ej]||'')+' '+ej;
     sel.appendChild(opt);
   });
   // Restaurar ejercicio del último registro si coincide con el día
@@ -733,7 +759,7 @@ function renderHist(){
     var h=r.hora?(r.horaFin?r.hora+' → '+r.horaFin:r.hora):'';
     var sensEmoji=r.sensacion!==''&&r.sensacion!==undefined?['⚪','😫','😞','😐','😊','🤩'][r.sensacion]||'':'';
     html+='<div class="card">';
-    html+='<div class="card-head"><span class="card-ej">'+r.ejercicio+'</span>';
+    html+='<div class="card-head"><span class="card-ej">'+(EJ_EMOJI[r.ejercicio]||'')+' '+r.ejercicio+'</span>';
     html+='<div class="card-right">';
     html+='<span class="card-date">'+f+(h?' · '+h:'')+'</span>';
     html+='<button class="del-btn" onclick="askDel('+r.id+')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>Eliminar</button>';
