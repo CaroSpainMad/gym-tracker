@@ -212,11 +212,17 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
         <div class="section-label">Ejercicio</div>
         <div class="field">
           <label>Ejercicio <span class="req">*</span></label>
-          <select id="ejercicio">
+          <select id="ejercicio" onchange="onEjercicioChange()">
             <option value="">— Selecciona el día primero —</option>
           </select>
         </div>
 
+        <div id="sugg-box" style="display:none;background:var(--accent-bg);border:1px solid var(--accent-border);border-radius:var(--radius-sm);padding:10px 13px;font-size:12px;color:var(--accent);margin-bottom:10px;line-height:1.5;"></div>
+        <div style="margin-bottom:12px;">
+          <button type="button" onclick="recalcular()" style="width:100%;padding:10px;font-size:13px;font-weight:600;background:var(--green-bg);border:1.5px solid var(--green-border);border-radius:var(--radius-sm);color:var(--green);cursor:pointer;">
+            ↺ Recalcular +10% sobre último registro
+          </button>
+        </div>
         <div class="row3">
           <div class="field">
             <label>Series <span class="req">*</span></label>
@@ -390,6 +396,32 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 var rpeVal=null, rpeIdx=null, delId=null, starVal=null;
 var STOR='gym_carlos_v2';
 
+// ── DATOS DEL PROGRAMA ORIGINAL (semana 1 = valores base) ──
+// series, reps, peso (kg), descanso (seg)
+var PROGRAMA={
+  'Press banca mancuernas (plano)':          {s:3,r:10,p:8,  d:90},
+  'Press banca mancuernas (inclinado)':      {s:4,r:10,p:8,  d:90},
+  'Aperturas polea alta':                    {s:3,r:12,p:5.5,d:90},
+  'Extensión tríceps polea':                 {s:3,r:12,p:11, d:90},
+  'Fondos paralelas asistidas':              {s:3,r:8, p:0,  d:75},
+  'Face pull polea':                         {s:3,r:15,p:7,  d:75},
+  'Jalón al pecho polea':                    {s:3,r:10,p:30, d:90},
+  'Remo mancuerna un brazo':                 {s:3,r:10,p:12, d:90},
+  'Remo polea baja':                         {s:3,r:12,p:20, d:75},
+  'Curl bíceps mancuernas':                  {s:3,r:12,p:8,  d:75},
+  'Curl martillo':                           {s:4,r:12,p:10, d:60},
+  'Sentadilla Smith':                        {s:3,r:10,p:10, d:120},
+  'Prensa de piernas':                       {s:3,r:12,p:45, d:90},
+  'Peso muerto rumano':                      {s:3,r:10,p:10, d:90},
+  'Zancadas mancuernas':                     {s:3,r:8, p:8,  d:75},
+  'Extensión cuádriceps máquina':            {s:4,r:15,p:15, d:60},
+  'Press militar mancuernas':                {s:3,r:10,p:8,  d:90},
+  'Elevaciones laterales':                   {s:3,r:15,p:4.5,d:75},
+  'Plancha frontal':                         {s:3,r:0, p:0,  d:60},
+  'Bird-dog':                                {s:3,r:10,p:0,  d:60},
+  'Crunch polea':                            {s:3,r:15,p:5,  d:60}
+};
+
 // ── EJERCICIOS POR DÍA ──
 var EJS={
   pecho:[
@@ -467,11 +499,72 @@ function filtrarEjercicios(){
     opt.value=ej; opt.textContent=ej;
     sel.appendChild(opt);
   });
-  // Restaurar valor guardado si coincide con el día
+  // Restaurar ejercicio del último registro si coincide con el día
   var ultimo=getUltimo();
   if(ultimo&&ultimo.dia===dia&&ultimo.ejercicio){
     sel.value=ultimo.ejercicio;
+    if(sel.value) autocargarDatos();
   }
+}
+
+// ── AUTOCARGA DE DATOS AL ELEGIR EJERCICIO ──
+function onEjercicioChange(){
+  autocargarDatos();
+}
+
+function autocargarDatos(){
+  var ej=document.getElementById('ejercicio').value;
+  var sem=document.getElementById('semana').value;
+  if(!ej||!sem) return;
+
+  if(sem==='S1'){
+    // Semana 1: datos exactos del programa original
+    var base=PROGRAMA[ej];
+    if(!base) return;
+    document.getElementById('series').value=base.s;
+    if(base.r>0) document.getElementById('reps').value=base.r;
+    if(base.p>0) document.getElementById('peso').value=base.p;
+    showSuggestion('📋 Datos del programa sem. 1 cargados. Edítalos si es necesario.');
+  } else {
+    // Semanas 2-4: busca último peso real y aplica +10%
+    calcularProgresion(ej);
+  }
+}
+
+function calcularProgresion(ej){
+  var registros=getData().filter(function(r){return r.ejercicio===ej&&r.peso;});
+  if(!registros.length){
+    // Sin historial: usa datos del programa sem 1 como base y aplica +10%
+    var base=PROGRAMA[ej];
+    if(!base) return;
+    document.getElementById('series').value=base.s;
+    if(base.r>0) document.getElementById('reps').value=base.r;
+    var nuevo=Math.round(base.p*1.1*2)/2; // redondea a 0.5 kg
+    if(nuevo>0) document.getElementById('peso').value=nuevo;
+    showSuggestion('📊 Sin historial — peso calculado con +10% sobre el programa base. Edítalo si es necesario.');
+    return;
+  }
+  // Último registro real
+  var ultimo=registros[0];
+  var pesoNuevo=Math.round(parseFloat(ultimo.peso)*1.1*2)/2;
+  document.getElementById('series').value=ultimo.series||'';
+  document.getElementById('reps').value=ultimo.reps||'';
+  document.getElementById('peso').value=pesoNuevo;
+  showSuggestion('📈 +10% sobre tu último registro ('+ultimo.peso+' kg → '+pesoNuevo+' kg). Edítalo si es necesario.');
+}
+
+function recalcular(){
+  var ej=document.getElementById('ejercicio').value;
+  var sem=document.getElementById('semana').value;
+  if(!ej){showToast('Selecciona un ejercicio primero',true);return;}
+  if(sem==='S1'){autocargarDatos();}
+  else{calcularProgresion(ej);}
+}
+
+function showSuggestion(msg){
+  var el=document.getElementById('sugg-box');
+  el.textContent=msg;
+  el.style.display='block';
 }
 
 // ── CARGAR ÚLTIMO REGISTRO ──
@@ -597,6 +690,7 @@ function resetForm(){
   for(var i=0;i<=5;i++) document.getElementById('star-'+i).classList.remove('active');
   document.getElementById('star-label').textContent='Sin valorar';
   document.getElementById('screen-reg').scrollTop=0;
+  document.getElementById('sugg-box').style.display='none';
   // Actualiza hora de inicio a la hora actual
   var hoy=new Date();
   var hh=String(hoy.getHours()).padStart(2,'0'), mm=String(hoy.getMinutes()).padStart(2,'0');
