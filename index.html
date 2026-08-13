@@ -649,11 +649,22 @@ function selStar(v){
 
 // ── GUARDAR ──
 var MANDATORY=[
-  {id:'fecha'},{id:'semana'},{id:'dia'},{id:'hora'},{id:'hora-fin'},
-  {id:'duracion'},{id:'ejercicio'},{id:'series'},{id:'reps'},{id:'peso'}
+  {id:'fecha'},{id:'semana'},{id:'dia'},{id:'hora'},
+  {id:'ejercicio'},{id:'series'},{id:'reps'},{id:'peso'}
 ];
 
 function guardar(){
+  // Auto-rellena hora fin con hora del sistema si está vacía
+  var horaFinEl=document.getElementById('hora-fin');
+  if(!horaFinEl.value){
+    var ahora=new Date();
+    horaFinEl.value=String(ahora.getHours()).padStart(2,'0')+':'+String(ahora.getMinutes()).padStart(2,'0');
+    calcDur(); // calcula duración automáticamente
+  }
+  // Si duracion sigue vacía (hora inicio = hora fin), poner 1 min mínimo
+  var durEl=document.getElementById('duracion');
+  if(!durEl.value||durEl.value==='0') durEl.value='1';
+
   var ok=true;
   MANDATORY.forEach(function(f){
     var el=document.getElementById(f.id);
