@@ -718,9 +718,10 @@ function resetForm(){
   filtrarEjercicios();
   document.getElementById('ejercicio').value='';
   document.getElementById('notas').value='';
-  // Hora fin y duración se mantienen para el siguiente ejercicio de la misma sesión
-  document.getElementById('dur-hint').textContent='✓ Hora fin y duración mantenidas de la sesión actual. Edítalas si han cambiado.';
-  document.getElementById('dur-hint').style.color='var(--green)';
+  document.getElementById('hora-fin').value='';
+  document.getElementById('duracion').value='';
+  document.getElementById('dur-hint').textContent='La duración se calcula sola al poner inicio y fin.';
+  document.getElementById('dur-hint').style.color='';
   rpeVal=null; rpeIdx=null;
   document.querySelectorAll('.rpe-btn').forEach(function(b){b.className='rpe-btn';});
   starVal=null;
